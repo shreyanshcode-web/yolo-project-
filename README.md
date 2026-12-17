@@ -27,8 +27,8 @@ Monocular Depth Map Estimation Accuracy and Processing Speed: Accurate depth est
 
 Tracking and loss of Tracking Detection: We had to test many tracking algorithms but landed on CV2's KCF tracker for a good balance between speed and accuracy. We encountered challenges when the tracking algorithm lost track of objects due to occlusion, rapid movements, or changes in lighting conditions. To address this, we developed mechanisms to detect and recover from tracking loss. Whenever a track loss is detected, the algorithm switches back to object detection and locates the object of interest and re-establishes a track on it.
 
+## Project files
 
-
-
-
-
+- [path_finding.py](path_finding.py)
+- [tracker_gui.py](tracker_gui.py)
+- [requirements.txt](requirements.txt)

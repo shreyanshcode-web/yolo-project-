@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Frontend / build / scratch
+node_modules/
+dist/
+.next/
+.DS_Store
+Thumbs.db
+*.db
+*.sqlite3
+temp_*
+scratch/
+Midas/outputs/

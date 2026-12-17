@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>PathFinder — YOLO &amp; A* Navigation Console</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">◎</span>
+        <div>
+          <p class="eyebrow">Assistive Computer Vision</p>
+          <h1>PathFinder Vision &amp; A* Console</h1>
+        </div>
+      </div>
+
+      <div class="api-bar" role="region" aria-label="Backend connection">
+        <span id="health-status" class="status-pill status-pending" role="status" aria-live="polite">Checking API…</span>
+        <form id="api-config-form" class="api-config-form">
+          <label for="api-url-input" class="visually-hidden">Backend API URL</label>
+          <input
+            id="api-url-input"
+            name="api_url"
+            type="url"
+            inputmode="url"
+            spellcheck="false"
+            autocapitalize="none"
+            autocorrect="off"
+            placeholder="https://yolo-project-api.onrender.com"
+          >
+          <button type="submit" class="btn btn-secondary">Connect</button>
+          <button type="button" id="reset-api-btn" class="btn btn-ghost">Reset</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container layout-grid" tabindex="-1">
+    <section class="card scene-panel" aria-labelledby="scene-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="scene-heading">Spatial Path Planner Canvas</h2>
+          <p class="subtitle">Click inside the scene canvas to set the navigation goal, or add bounding boxes below.</p>
+        </div>
+        <div class="preset-group" role="group" aria-label="Scene presets">
+          <button type="button" class="btn btn-chip" data-scene="hallway">Hallway Scene</button>
+          <button type="button" class="btn btn-chip" data-scene="crossing">Sidewalk Crossing</button>
+          <button type="button" class="btn btn-chip" data-scene="blocked">Blocked Corridor</button>
+        </div>
+      </div>
+
+      <figure class="canvas-figure">
+        <canvas id="scene-canvas" width="640" height="480" aria-label="Interactive scene bounding boxes and A* navigation path"></canvas>
+        <figcaption id="canvas-caption">
+          Origin sits at bottom-center; green circle marks the target waypoint; dashed line traces the A* path avoiding bounding boxes.
+        </figcaption>
+      </figure>
+
+      <div class="actions-row">
+        <button type="button" id="run-plan-btn" class="btn btn-primary">Compute A* Navigation Path</button>
+        <button type="button" id="clear-boxes-btn" class="btn btn-secondary">Clear Obstacles</button>
+      </div>
+
+      <form id="add-box-form" class="box-form" novalidate aria-labelledby="add-box-heading">
+        <h3 id="add-box-heading">Add Obstacle Bounding Box</h3>
+        <div class="fields-grid">
+          <div class="field">
+            <label for="box-label">Object Label <span aria-hidden="true">*</span></label>
+            <span id="box-label-hint" class="hint">e.g. chair, person, table</span>
+            <input id="box-label" name="label" type="text" required value="chair" aria-describedby="box-label-hint" data-error="box-label-error">
+            <div id="box-label-error" class="error-msg"><span role="img" aria-label="Error">⚠</span> Enter an object label.</div>
+          </div>
+          <div class="field">
+            <label for="box-x1">X1 (px)</label>
+            <input id="box-x1" name="x1" type="number" min="0" max="620" required value="220">
+          </div>
+          <div class="field">
+            <label for="box-y1">Y1 (px)</label>
+            <input id="box-y1" name="y1" type="number" min="0" max="460" required value="180">
+          </div>
+          <div class="field">
+            <label for="box-x2">X2 (px)</label>
+            <input id="box-x2" name="x2" type="number" min="20" max="640" required value="340">
+          </div>
+          <div class="field">
+            <label for="box-y2">Y2 (px)</label>
+            <input id="box-y2" name="y2" type="number" min="20" max="480" required value="330">
+          </div>
+          <div class="field">
+            <label for="box-depth">Depth Closeness</label>
+            <span id="box-depth-hint" class="hint">0.1 far – 1.0 near</span>
+            <input id="box-depth" name="depth_score" type="number" step="0.05" min="0.05" max="1" required value="0.75" aria-describedby="box-depth-hint">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-secondary">Add Bounding Box</button>
+      </form>
+
+      <form id="upload-form" class="upload-form" aria-labelledby="upload-heading">
+        <h3 id="upload-heading">Optional Frame Upload (PNG / JPEG)</h3>
+        <div class="upload-row">
+          <div class="field">
+            <label for="frame-file">Choose frame image</label>
+            <input id="frame-file" name="file" type="file" accept="image/png,image/jpeg">
+          </div>
+          <div class="field">
+            <label for="model-select">Model Weight</label>
+            <select id="model-select" name="model_name">
+              <option value="yolov8n.pt">yolov8n.pt</option>
+              <option value="yolov5s.pt">yolov5s.pt</option>
+            </select>
+          </div>
+          <button type="submit" id="upload-btn" class="btn btn-secondary">Analyze Frame</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="side-column" aria-labelledby="guidance-heading">
+      <section class="card">
+        <h2 id="guidance-heading">Navigation Guidance</h2>
+        <div id="guidance-output" role="status" aria-live="polite">
+          <p class="muted">Run the planner to inspect directional audio cues and path distance.</p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="detections-heading">
+        <h2 id="detections-heading">Detected Obstacles</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>Obstacle hazards and normalized depth proximity</caption>
+            <thead>
+              <tr>
+                <th scope="col">Object</th>
+                <th scope="col">Hazard</th>
+                <th scope="col">Depth</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody id="detections-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="weights-heading">
+        <h2 id="weights-heading">Repository Weights &amp; Modules</h2>
+        <ul id="models-list" class="models-list">
+          <li class="muted">Fetching repository models…</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer container">
+    <p>PathFinder AI Tech for the Visually Impaired — Render FastAPI planner + Vercel web frontend.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
